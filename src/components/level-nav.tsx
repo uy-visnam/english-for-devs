@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LEVELS, getExercise, getExercisesByLevel } from "@/data/exercises";
 import { useProgress } from "@/lib/progress";
 
@@ -10,6 +10,34 @@ export function LevelNav() {
   const pathname = usePathname();
   const { progress, hydrated } = useProgress();
   const listRef = useRef<HTMLUListElement>(null);
+  // Chỉ báo cuộn tự vẽ: thanh cuộn hệ thống trên iOS/Android tự ẩn và bỏ qua CSS tùy chỉnh.
+  const [thumb, setThumb] = useState({ show: false, left: 0, width: 100 });
+
+  const updateThumb = useCallback(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const overflow = list.scrollWidth - list.clientWidth;
+    if (overflow <= 1) {
+      setThumb((t) => (t.show ? { show: false, left: 0, width: 100 } : t));
+      return;
+    }
+    const width = (list.clientWidth / list.scrollWidth) * 100;
+    const progress = Math.min(1, Math.max(0, list.scrollLeft / overflow));
+    setThumb({ show: true, width, left: progress * (100 - width) });
+  }, []);
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    updateThumb();
+    list.addEventListener("scroll", updateThumb, { passive: true });
+    const observer = new ResizeObserver(updateThumb);
+    observer.observe(list);
+    return () => {
+      list.removeEventListener("scroll", updateThumb);
+      observer.disconnect();
+    };
+  }, [updateThumb]);
 
   // Cấp "đang xem": từ URL /level/N hoặc từ bài /lesson/<id>.
   let activeLevel: number | null = null;
@@ -27,14 +55,15 @@ export function LevelNav() {
     const activeBox = active.getBoundingClientRect();
     const target = list.scrollLeft + (activeBox.left - listBox.left) - (listBox.width - activeBox.width) / 2;
     list.scrollTo({ left: Math.max(0, target), behavior: "auto" });
-  }, [activeLevel]);
+    updateThumb();
+  }, [activeLevel, updateThumb]);
 
   return (
     <nav aria-label="Các cấp độ" className="-mx-4 mt-2 px-4 pb-2 md:mx-0 md:mt-6 md:px-0 md:pb-6">
-      {/* px/py nhỏ để viền và vòng focus không bị overflow cắt; thanh cuộn mảnh luôn hiện để biết còn mục khác. */}
+      {/* px/py nhỏ để viền và vòng focus không bị overflow cắt; thanh cuộn hệ thống ẩn, thay bằng chỉ báo bên dưới. */}
       <ul
         ref={listRef}
-        className="thin-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-2 pt-1 md:mx-0 md:flex-col md:gap-1 md:overflow-visible md:px-0 md:pb-0 md:pt-0"
+        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 pt-1 md:mx-0 md:flex-col md:gap-1 md:overflow-visible md:px-0 md:pb-0 md:pt-0"
       >
         {LEVELS.map((l) => {
           const lessons = getExercisesByLevel(l.level);
@@ -61,6 +90,14 @@ export function LevelNav() {
           );
         })}
       </ul>
+      {thumb.show && (
+        <div aria-hidden data-testid="level-scroll-indicator" className="mt-1 h-1.5 rounded-full bg-slate-200 md:hidden">
+          <div
+            className="h-full rounded-full bg-indigo-500"
+            style={{ marginLeft: `${thumb.left}%`, width: `${thumb.width}%` }}
+          />
+        </div>
+      )}
     </nav>
   );
 }

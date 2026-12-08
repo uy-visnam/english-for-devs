@@ -4,8 +4,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { LEVELS, TOPICS } from "@/data/exercises";
 import type { Exercise } from "@/data/types";
+import { ListeningPractice } from "@/components/listening-practice";
+import { SpeakButton } from "@/components/speak-button";
+import type { ListeningOption } from "@/lib/listening";
 import { useProgress } from "@/lib/progress";
 import type { ApiStatus, FeedbackResult } from "@/lib/types";
+import { useSpeech } from "@/lib/use-speech";
 import { MAX_RECORD_SECONDS, useRecorder } from "@/lib/use-recorder";
 
 const MAX_ANSWER_CHARS = 1200;
@@ -42,18 +46,46 @@ function Disclosure({
     >
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-semibold text-slate-900">
         {title}
-        <span aria-hidden className="text-slate-600 transition-transform group-open:rotate-180">
-          ▾
-        </span>
+        <svg
+          aria-hidden
+          viewBox="0 0 24 24"
+          className="size-5 shrink-0 fill-none stroke-slate-600 transition-transform group-open:rotate-180"
+          strokeWidth={2.25}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
       </summary>
       <div className="border-t border-slate-100 px-4 py-4">{children}</div>
     </details>
   );
 }
 
-export function PracticeView({ exercise, nextId }: { exercise: Exercise; nextId: string | null }) {
+/** Dòng phiên âm IPA (Mỹ) đặt ngay dưới câu tiếng Anh. Chỉ là phần hỗ trợ nhìn, nên ẩn với trình đọc màn hình. */
+function Ipa({ children, className = "" }: { children?: string; className?: string }) {
+  if (!children) return null;
+  return (
+    <p aria-hidden="true" title="Phiên âm IPA (giọng Mỹ)" className={`text-sm font-normal text-slate-600 ${className}`}>
+      {children}
+    </p>
+  );
+}
+
+export function PracticeView({
+  exercise,
+  nextId,
+  ipa,
+  listeningOptions,
+}: {
+  exercise: Exercise;
+  nextId: string | null;
+  ipa: { sample: string; phrases: string[] };
+  listeningOptions: ListeningOption[];
+}) {
   const level = LEVELS.find((l) => l.level === exercise.level)!;
-  const { progress, hydrated, markCompleted, unmarkCompleted, setLast } = useProgress();
+  const { progress, hydrated, markCompleted, unmarkCompleted, setLast, saveListening } = useProgress();
+  const speech = useSpeech();
   const completed = hydrated && Boolean(progress.completed[exercise.id]);
 
   const recorder = useRecorder();
@@ -216,21 +248,44 @@ export function PracticeView({ exercise, nextId }: { exercise: Exercise; nextId:
       <div className="mt-4 grid gap-3">
         <Disclosure title="Cụm từ gợi ý">
           <ul className="grid gap-2">
-            {exercise.phrases.map((p) => (
-              <li key={p.en} className="flex flex-col sm:flex-row sm:gap-3">
-                <span lang="en" className="font-semibold text-slate-900">
-                  {p.en}
-                </span>
-                <span className="text-slate-700">{p.vi}</span>
+            {exercise.phrases.map((p, i) => (
+              <li key={p.en} className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <span lang="en" className="block font-semibold text-indigo-700">
+                    {p.en}
+                  </span>
+                  <Ipa>{ipa.phrases[i]}</Ipa>
+                  <span className="block text-slate-700">{p.vi}</span>
+                </div>
+                <SpeakButton speech={speech} text={p.en} id={`phrase-${i}`} label={p.en} />
               </li>
             ))}
           </ul>
         </Disclosure>
+        <Disclosure title="Luyện nghe">
+          <ListeningPractice
+            exercise={exercise}
+            options={listeningOptions}
+            speech={speech}
+            saved={hydrated ? progress.listening[exercise.id] : undefined}
+            onSave={(kind, score) => saveListening(exercise.id, kind, score)}
+          />
+        </Disclosure>
         <Disclosure title="Câu trả lời mẫu">
-          <p lang="en" className="text-lg font-medium text-slate-900">
+          <p lang="en" className="text-lg font-medium text-indigo-700">
             {exercise.sampleEn}
           </p>
+          <Ipa className="mt-1">{ipa.sample}</Ipa>
           <p className="mt-2 text-slate-700">{exercise.sampleVi}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <SpeakButton speech={speech} text={exercise.sampleEn} id="sample" label="câu trả lời mẫu">
+              Nghe mẫu
+            </SpeakButton>
+            <SpeakButton speech={speech} text={exercise.sampleEn} id="sample-slow" label="câu trả lời mẫu" slow>
+              Nghe chậm
+            </SpeakButton>
+          </div>
+
           <h3 className="mt-4 text-sm font-semibold text-slate-900">Ý cần truyền đạt</h3>
           <ul className="mt-1 list-disc pl-5 text-slate-700">
             {exercise.keyPoints.map((k) => (
@@ -239,6 +294,7 @@ export function PracticeView({ exercise, nextId }: { exercise: Exercise; nextId:
           </ul>
           <p className="mt-3 text-sm text-slate-600">
             Đây chỉ là một cách diễn đạt tham khảo. Cách nói khác vẫn đúng nếu truyền đạt đủ các ý trên.
+            Phiên âm IPA theo giọng Mỹ, ghép từng từ (chưa tính nối âm giữa các từ).
           </p>
         </Disclosure>
       </div>
@@ -366,7 +422,7 @@ export function PracticeView({ exercise, nextId }: { exercise: Exercise; nextId:
           spellCheck
           disabled={transcribing}
           placeholder="Type your answer in English…"
-          className="mt-1 w-full rounded-lg border border-slate-400 bg-white p-3 text-base text-slate-900 placeholder:text-slate-500 focus:border-indigo-600 disabled:bg-slate-100"
+          className="mt-1 w-full rounded-lg border border-slate-400 bg-white p-3 text-base text-indigo-700 placeholder:text-slate-500 focus:border-indigo-600 disabled:bg-slate-100"
         />
         <p className="mt-1 text-right text-sm text-slate-600">
           {answer.length}/{MAX_ANSWER_CHARS}
@@ -426,9 +482,10 @@ export function PracticeView({ exercise, nextId }: { exercise: Exercise; nextId:
               <ul className="mt-1 grid gap-3">
                 {feedback.tips.map((t, i) => (
                   <li key={i} className="rounded-lg bg-slate-50 p-3">
-                    <p lang="en" className="font-semibold text-slate-900">
+                    <p lang="en" className="font-semibold text-indigo-700">
                       {t.exampleEn}
                     </p>
+                    <Ipa>{t.exampleIpa}</Ipa>
                     <p className="mt-1 text-slate-700">{t.explanationVi}</p>
                   </li>
                 ))}
@@ -439,9 +496,12 @@ export function PracticeView({ exercise, nextId }: { exercise: Exercise; nextId:
           <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-slate-700">
             Phiên bản tự nhiên hơn (giữ nguyên ý của bạn)
           </h3>
-          <p lang="en" className="mt-1 rounded-lg bg-indigo-50 p-3 text-slate-900">
-            {feedback.improvedAnswerEn}
-          </p>
+          <div className="mt-1 rounded-lg bg-indigo-50 p-3">
+            <p lang="en" className="text-indigo-700">
+              {feedback.improvedAnswerEn}
+            </p>
+            <Ipa className="mt-1">{feedback.improvedAnswerIpa}</Ipa>
+          </div>
         </section>
       )}
 

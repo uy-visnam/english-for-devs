@@ -5,6 +5,9 @@ Web app giúp lập trình viên Việt Nam luyện nói tiếng Anh trong các 
 - 150 bài chia 5 cấp; mỗi cấp có 5 nhóm chủ đề, mỗi nhóm đúng 6 bài (bài 6 là bài tổng hợp có tình huống mới). Nội dung nằm sẵn trong mã nguồn (`src/data/lessons/level-1.ts` … `level-5.ts`).
 - 5 nhóm chủ đề: daily stand-up và quản lý tiến độ; báo lỗi, tái hiện lỗi và phối hợp với QA; pull request, code review và phản hồi đồng nghiệp; tích hợp API và trao đổi giải pháp kỹ thuật; build, phát hành và xử lý sự cố sau phát hành. Tình huống trải trên web, backend và mobile (TestFlight, Play Console, quyền microphone, lỗi đăng nhập Android, thay đổi API…).
 - Độ khó theo cấp: 1 đọc một câu ngắn · 2 thay thông tin vào mẫu câu · 3 nói 2–4 câu theo gợi ý · 4 xử lý tình huống · 5 trình bày quyết định và đánh đổi.
+- Phiên âm IPA giọng Mỹ dưới mỗi cụm từ gợi ý, câu mẫu và ví dụ trong góp ý. Phiên âm sinh tự động từ từ điển CMU (ghép từng từ, chưa tính nối âm), tính phía server nên không làm nặng trình duyệt.
+- Giọng đọc mẫu tiếng Anh Mỹ (nút Nghe cạnh mỗi cụm từ và câu mẫu, có chế độ đọc chậm, chọn được giọng). Dùng giọng có sẵn của trình duyệt (Web Speech API): miễn phí, không cần khóa API. Chất lượng phụ thuộc thiết bị; app tự ưu tiên giọng en-US tự nhiên và loại giọng hài trên macOS/iOS.
+- Luyện nghe cho cả 150 bài, tự chấm ngay trên máy: "Nghe và gõ lại" (chép chính tả từng câu, so khớp từng từ) và "Nghe hiểu ý" (chọn các ý người nói đã nhắc, lẫn ý nhiễu lấy từ bài khác). Điểm tốt nhất được lưu trong trình duyệt.
 - Ghi âm tối đa 60 giây, nghe lại, chép lời (tùy chọn), nhận góp ý từ AI (tùy chọn).
 - Tiến độ lưu trong `localStorage` của trình duyệt. Không cần đăng nhập hay cơ sở dữ liệu.
 - **Dùng được ngay khi chưa có API key** (xem bên dưới).

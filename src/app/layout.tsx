@@ -3,6 +3,7 @@ import { Geist } from "next/font/google";
 import Link from "next/link";
 import "./globals.css";
 import { LevelNav } from "@/components/level-nav";
+import { SettingsMenu } from "@/components/settings-menu";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -33,10 +34,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <div className="mx-auto flex min-h-screen max-w-6xl flex-col md:flex-row">
           <aside className="sticky top-0 z-30 border-b border-slate-200 bg-white md:static md:w-64 md:shrink-0 md:border-b-0 md:border-r">
-            <div className="px-4 pt-3 md:sticky md:top-0 md:px-5 md:pt-6">
-              <Link href="/" className="block text-lg font-semibold text-indigo-700">
-                Tiếng Anh cho Dev
-              </Link>
+            <div className="relative px-4 pt-3 md:sticky md:top-0 md:px-5 md:pt-6">
+              <div className="flex items-center justify-between gap-2">
+                <Link href="/" className="block whitespace-nowrap text-lg font-semibold text-indigo-700">
+                  Tiếng Anh cho Dev
+                </Link>
+                <SettingsMenu />
+              </div>
               <LevelNav />
             </div>
           </aside>

@@ -76,6 +76,16 @@ Trong mỗi nhóm, sắp xếp từ nhiệm vụ ngắn, nhiều gợi ý (bài 
 | 4 | Xử lý tình huống | 3–6 câu / 35–110 từ | Hỏi thêm thông tin, báo tình trạng khi chưa biết nguyên nhân, hẹn thời điểm cập nhật |
 | 5 | Quyết định và đánh đổi | 4–8 câu / 55–150 từ | `keyPoints` gồm: đề xuất, lý do, đánh đổi hoặc rủi ro, bước tiếp theo |
 
+## Giọng đọc và bài luyện nghe
+
+Giọng đọc mẫu và hai bài luyện nghe ("Nghe và gõ lại", "Nghe hiểu ý") được **sinh tự động** cho mọi bài, không cần thêm dữ liệu:
+- "Nghe và gõ lại" tách `sampleEn` thành từng câu để chép chính tả. Câu mẫu quá dài hoặc có nhiều chữ viết tắt sẽ khó chép hơn.
+- "Nghe hiểu ý" dùng `keyPoints` làm các ý **đúng**, cộng thêm ý của bài khác (cùng cấp, khác nhóm chủ đề) làm ý nhiễu. Vì vậy hãy viết `keyPoints` cụ thể và chỉ gồm những gì câu mẫu thật sự nói; ý quá chung chung ("Cảm ơn", "Hỏi thêm thông tin") dễ trùng nghĩa với ý nhiễu và làm đáp án mơ hồ.
+
+## Phiên âm IPA
+
+Dòng phiên âm Mỹ dưới mỗi câu tiếng Anh được **sinh tự động** từ `sampleEn` và `phrases[].en`, không cần viết tay (`src/lib/ipa.ts`, từ điển CMU). Số, phần trăm, phiên bản, chữ viết tắt (QA, SDK), tên biến (`userId`) được xử lý sẵn. Nếu bài mới có từ chuyên ngành mà từ điển không có, validator báo `chưa phiên âm được: <từ>`; thêm từ đó vào `OVERRIDES` (kèm phiên âm IPA) hoặc, nếu là tên người Việt, vào `KEEP_AS_IS` trong `src/lib/ipa.ts`.
+
 ## Kiểm tra trước khi commit
 
 ```bash
@@ -85,6 +95,6 @@ npx tsc --noEmit
 npm run build
 ```
 
-Có thể kiểm tra riêng một cấp: `node --experimental-strip-types scripts/validate-content.mts src/data/lessons/level-3.ts`. Validator kiểm tra: đúng 30 bài mỗi cấp, đúng thứ tự nhóm và `order`, dạng `id`, `id`/`titleVi`/`sampleEn` không trùng, độ dài câu mẫu theo cấp, tiếng Việt có dấu, câu mẫu không lẫn tiếng Việt, số cụm từ và ý. Node in thêm cảnh báo "Reparsing as ES module"; đó là cảnh báo vô hại.
+Có thể kiểm tra riêng một cấp: `node --experimental-strip-types scripts/validate-content.mts src/data/lessons/level-3.ts`. Validator kiểm tra: đúng 30 bài mỗi cấp, mọi từ tiếng Anh phiên âm được, đúng thứ tự nhóm và `order`, dạng `id`, `id`/`titleVi`/`sampleEn` không trùng, độ dài câu mẫu theo cấp, tiếng Việt có dấu, câu mẫu không lẫn tiếng Việt, số cụm từ và ý. Node in thêm cảnh báo "Reparsing as ES module"; đó là cảnh báo vô hại.
 
 Validator không đánh giá chất lượng ngôn ngữ. Hãy đọc lại câu mẫu cho tự nhiên, kiểm tra `keyPoints` khớp câu mẫu, và nên nhờ người có tiếng Anh tốt duyệt nội dung mới.

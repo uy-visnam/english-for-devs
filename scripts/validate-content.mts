@@ -7,6 +7,7 @@ const VI = /[ăâđêôơưáàảãạấầẩẫậắằẳẵặéèẻẽ�
 const errs: string[] = [];
 const err = (id: string, m: string) => errs.push(`${id}: ${m}`);
 
+const { toIpa } = await import(pathToFileURL(path.resolve("src/lib/ipa.ts")).href);
 const arg = process.argv[2] ?? "all";
 const files = arg === "all" ? [1, 2, 3, 4, 5].map((n) => `src/data/lessons/level-${n}.ts`) : [arg];
 const all: any[] = [];
@@ -37,6 +38,11 @@ for (const f of files) {
     const kids = (e.keyPoints ?? []).map((k: any) => k.id);
     if (new Set(kids).size !== kids.length || kids.some((k: string) => !/^[a-z0-9-]+$/.test(k))) err(id, "keyPoint id trùng/sai dạng");
     for (const k of e.keyPoints ?? []) if (!VI.test(k.vi ?? "")) err(id, "keyPoint.vi phải là tiếng Việt");
+    // Phiên âm IPA: mọi từ tiếng Anh phải phiên âm được (hoặc là tên riêng trong KEEP_AS_IS).
+    for (const text of [e.sampleEn ?? "", ...(e.phrases ?? []).map((p: any) => p.en ?? "")]) {
+      const { unknown } = toIpa(text);
+      if (unknown.length) err(id, `chưa phiên âm được: ${unknown.join(", ")} (thêm vào OVERRIDES hoặc KEEP_AS_IS trong src/lib/ipa.ts)`);
+    }
     const words = (e.sampleEn ?? "").trim().split(/\s+/).length;
     const sentences = (e.sampleEn ?? "").split(/[.?!]+(?:\s|$)/).filter((s: string) => s.trim()).length;
     const limits: Record<number, [number, number, number, number]> = { // [minSent, maxSent, minWords, maxWords]

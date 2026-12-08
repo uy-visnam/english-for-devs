@@ -6,6 +6,7 @@ import {
   MIN_ANSWER_CHARS,
   feedbackConfigured,
 } from "@/lib/api-config";
+import { formatIpa } from "@/lib/ipa";
 import { checkRateLimit, clientKey } from "@/lib/rate-limit";
 import type { FeedbackResult } from "@/lib/types";
 
@@ -194,7 +195,8 @@ function normalize(raw: unknown, pointIds: string[]): FeedbackResult | null {
         typeof (t as Record<string, unknown>).exampleEn === "string" &&
         typeof (t as Record<string, unknown>).explanationVi === "string",
     )
-    .slice(0, 2);
+    .slice(0, 2)
+    .map((t) => ({ ...t, exampleIpa: formatIpa(t.exampleEn) }));
   const covered = new Map<string, boolean>();
   for (const c of r.coveredPoints) {
     const item = c as Record<string, unknown>;
@@ -205,6 +207,7 @@ function normalize(raw: unknown, pointIds: string[]): FeedbackResult | null {
   return {
     summaryVi: r.summaryVi,
     improvedAnswerEn: r.improvedAnswerEn,
+    improvedAnswerIpa: formatIpa(r.improvedAnswerEn),
     tips,
     coveredPoints: pointIds.map((id) => ({ id, covered: covered.get(id) ?? false })),
     retryPromptVi: r.retryPromptVi,

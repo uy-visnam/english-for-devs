@@ -5,14 +5,18 @@ import { EXERCISES } from "@/data/exercises";
 
 const KEY = "tacd:progress:v1";
 
+export type ListeningScores = { dictation?: number; understanding?: number };
+
 export type Progress = {
   /** id bài → thời điểm đánh dấu hoàn thành (ms). */
   completed: Record<string, number>;
   /** Bài mở gần nhất. */
   lastId: string | null;
+  /** id bài → điểm luyện nghe tốt nhất (0–100): nghe và gõ lại, nghe hiểu ý. */
+  listening: Record<string, ListeningScores>;
 };
 
-const EMPTY: Progress = { completed: {}, lastId: null };
+const EMPTY: Progress = { completed: {}, lastId: null, listening: {} };
 
 let cachedRaw: string | null | undefined;
 let cachedValue: Progress = EMPTY;
@@ -40,7 +44,16 @@ function parse(raw: string | null): Progress {
       if (known.has(id) && typeof at === "number") completed[id] = at;
     }
     const lastId = typeof data.lastId === "string" && known.has(data.lastId) ? data.lastId : null;
-    return { completed, lastId };
+    const listening: Record<string, ListeningScores> = {};
+    for (const [id, scores] of Object.entries(data.listening ?? {})) {
+      if (!known.has(id) || !scores || typeof scores !== "object") continue;
+      const { dictation, understanding } = scores as ListeningScores;
+      const clean: ListeningScores = {};
+      if (typeof dictation === "number") clean.dictation = Math.min(100, Math.max(0, dictation));
+      if (typeof understanding === "number") clean.understanding = Math.min(100, Math.max(0, understanding));
+      if (Object.keys(clean).length) listening[id] = clean;
+    }
+    return { completed, lastId, listening };
   } catch {
     return EMPTY;
   }
@@ -95,14 +108,14 @@ export function useProgress() {
 
   const markCompleted = useCallback((id: string) => {
     const cur = getSnapshot();
-    write({ completed: { ...cur.completed, [id]: Date.now() }, lastId: id });
+    write({ ...cur, completed: { ...cur.completed, [id]: Date.now() }, lastId: id });
   }, []);
 
   const unmarkCompleted = useCallback((id: string) => {
     const cur = getSnapshot();
     const rest = { ...cur.completed };
     delete rest[id];
-    write({ completed: rest, lastId: cur.lastId });
+    write({ ...cur, completed: rest });
   }, []);
 
   const setLast = useCallback((id: string) => {
@@ -110,7 +123,15 @@ export function useProgress() {
     if (cur.lastId !== id) write({ ...cur, lastId: id });
   }, []);
 
-  return { progress, hydrated, markCompleted, unmarkCompleted, setLast };
+  /** Lưu điểm luyện nghe, chỉ giữ điểm cao nhất của từng loại. */
+  const saveListening = useCallback((id: string, kind: keyof ListeningScores, score: number) => {
+    const cur = getSnapshot();
+    const prev = cur.listening[id] ?? {};
+    const best = Math.max(prev[kind] ?? 0, Math.round(score));
+    write({ ...cur, listening: { ...cur.listening, [id]: { ...prev, [kind]: best } } });
+  }, []);
+
+  return { progress, hydrated, markCompleted, unmarkCompleted, setLast, saveListening };
 }
 
 /** Bài nên học tiếp: bài đang mở dở, nếu không thì bài chưa xong đầu tiên theo thứ tự. */

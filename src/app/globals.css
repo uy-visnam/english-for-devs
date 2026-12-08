@@ -23,23 +23,13 @@ html {
   }
 }
 
-/* Thanh cuộn ngang mảnh, luôn hiện (kể cả mobile, nơi thanh cuộn mặc định tự ẩn). */
-.thin-scrollbar::-webkit-scrollbar {
-  height: 6px;
+/* Ẩn thanh cuộn hệ thống (vẫn vuốt được); component tự vẽ chỉ báo cuộn riêng. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
-.thin-scrollbar::-webkit-scrollbar-track {
-  background: #e2e8f0;
-  border-radius: 999px;
-}
-.thin-scrollbar::-webkit-scrollbar-thumb {
-  background: #818cf8;
-  border-radius: 999px;
-}
-@supports not selector(::-webkit-scrollbar) {
-  .thin-scrollbar {
-    scrollbar-width: thin;
-    scrollbar-color: #818cf8 #e2e8f0;
-  }
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 body {
