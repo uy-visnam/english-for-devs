@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Tiếng Anh cho Dev</title>
+  <rect width="512" height="512" rx="112" fill="#4f46e5"/>
+  <g transform="translate(256 256) scale(1.3) translate(-256 -259)">
+    <path fill="#ffffff" d="M176 146H336A40 40 0 0 1 376 186V276A40 40 0 0 1 336 316H236L176 372V316A40 40 0 0 1 136 276V186A40 40 0 0 1 176 146Z"/>
+    <g fill="none" stroke="#4f46e5" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="222,203 192,231 222,259"/>
+      <polyline points="290,203 320,231 290,259"/>
+      <line x1="272" y1="196" x2="240" y2="266"/>
+    </g>
+  </g>
+</svg>
